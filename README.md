@@ -20,6 +20,7 @@
 | [`file-integrity.sh`](./sh/file-integrity/file-integrity.sh) | 快速计算大文件的 `sha256`、`md5`、`blake3` 等完整性 hash，并支持期望值校验 | [README](./sh/file-integrity/README.md) |
 | [`netcat-transfer.sh`](./sh/netcat-transfer/netcat-transfer.sh) | 使用 `netcat` 压缩传输文件或目录，可显示进度，接收端自动解压 | [README](./sh/netcat-transfer/README.md) |
 | [`nvim-clangd-setup.sh`](./sh/nvim-clangd-setup/nvim-clangd-setup.sh) | 自动探测 Android NDK，并为 LazyVim 写入 `clangd` 配置 | [README](./sh/nvim-clangd-setup/README.md) |
+| [`perf_mode.sh`](./sh/perf-mode/perf_mode.sh) | 在 Android 锁屏下保持系统唤醒、关闭物理面板，前台命令结束后恢复设置 | [README](./sh/perf-mode/README.md) |
 | [`ubuntu-config.sh`](./sh/ubuntu-config/ubuntu-config.sh) | 批量执行 Ubuntu 常用初始化，包含基础工具和开发工具安装 | [README](./sh/ubuntu-config/README.md) |
 | [`windows-sntp-sync.ps1`](./sh/windows-sntp-sync/windows-sntp-sync.ps1) | 绕过 `w32time`，使用独立 SNTP 请求校准 Windows 系统时间 | [README](./sh/windows-sntp-sync/README.md) |
 | [`zsh-history-prune.sh`](./sh/zsh-history-prune/zsh-history-prune.sh) | 按完整命令行出现次数和最近历史筛选 `~/.zsh_history` | [README](./sh/zsh-history-prune/README.md) |
@@ -40,6 +41,7 @@ Linux / Git Bash：
 ./sh/file-integrity/file-integrity.sh --help
 ./sh/netcat-transfer/netcat-transfer.sh --help
 ./sh/nvim-clangd-setup/nvim-clangd-setup.sh --help
+sh ./sh/perf-mode/perf_mode.sh --help  # 实际命令在 Android 的 adb shell 中执行
 ./sh/ubuntu-config/ubuntu-config.sh --help
 pwsh -NoProfile -ExecutionPolicy Bypass -File ./sh/windows-sntp-sync/windows-sntp-sync.ps1 --help
 ./sh/zsh-history-prune/zsh-history-prune.sh --help
