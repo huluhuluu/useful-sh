@@ -1,6 +1,6 @@
 #!/system/bin/sh
 # Hold the selected performance policy for one foreground command or a manual session.
-# Run as the caller. Only the fixed controller verbs may go through su.
+# Runs entirely as the caller (normal adb shell, no su).
 usage() {
     echo 'usage: perf_mode.sh on|off|status'
     echo '       perf_mode.sh [--] COMMAND [ARG ...]'
@@ -31,17 +31,8 @@ control() {
     elif [ -n "$panel" ]; then
         PERF_MODE_STATE_DIR=$state "$panel" "$1"
     else
-        # Only an administrator-installed controller may change a device policy.
-        case $1 in
-            status) su -mm -c 'D=/data/adb/modules/npz_idle_screen
-                if [ -f "$D/perf_mode_idle.sh" ]; then
-                    exec /system/bin/sh "$D/perf_mode_idle.sh" status
-                fi
-                P=/vendor/etc/pwr/OffScreenPowerOptFeature.xml
-                pid=$(pidof poweropt-service) && [ -n "$pid" ] &&
-                cmp -s "$D/${P##*/}" "/proc/$pid/root$P" && echo on' ;;
-            on|off) su -mm -c "/system/bin/sh /data/adb/modules/npz_idle_screen/perf_mode_idle.sh $1" ;;
-        esac
+        echo 'perf_mode: perf_mode_panel.sh not found or not executable' >&2
+        return 1
     fi
 }
 
@@ -130,7 +121,7 @@ session() {
     exit "$?"
 }
 
-state=${PERF_MODE_STATE_DIR:-/data/local/tmp/zjh/test/.perf-mode}
+state=${PERF_MODE_STATE_DIR:-/data/local/tmp/.perf-mode}
 restore=$state/restore
 (umask 077; mkdir -p "$state") || fail 'cannot create state directory'
 [ ! -L "$state" ] && [ "$(stat -c '%u:%a' "$state")" = "$(id -u):700" ] ||

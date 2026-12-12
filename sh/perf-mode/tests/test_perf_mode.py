@@ -120,6 +120,16 @@ exit 37
         self.invoke("off")
         self.assertEqual(self.mode.read_text(), "off\n")
 
+    def test_missing_panel_controller_fails_without_su(self):
+        isolated = self.root / "isolated"
+        isolated.mkdir()
+        shutil.copy(WRAPPER, isolated / "perf_mode.sh")
+        env = dict(self.env, PERF_MODE_CTL="")
+        p = subprocess.run([os.environ.get("TEST_SHELL", "sh"), str(isolated / "perf_mode.sh"), "status"],
+                           env=env, cwd=isolated, capture_output=True, timeout=8, check=False)
+        self.assertEqual(p.returncode, 125)
+        self.assertIn(b"perf_mode_panel.sh not found", p.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

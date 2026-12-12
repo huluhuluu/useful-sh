@@ -30,7 +30,7 @@ dumpsys() {
     case $1 in
         power) echo "mWakefulness=$(cat wake)"; echo mStayOn=true ;;
         window) echo showing=true ;;
-        battery) echo 'USB powered: true' ;;
+        battery) echo "$(cat power_src)" ;;
         SurfaceFlinger) echo "powerMode=$(cat display)" ;;
     esac
 }
@@ -55,7 +55,8 @@ app_process() {
                               .replace("PATH=/system/bin", mock))
         controller.chmod(0o700)
         self.original = {"wake": "Asleep", "display": "Off", "screen_brightness_mode": "1",
-                         "stay_on_while_plugged_in": "1", "screen_brightness": "37"}
+                         "stay_on_while_plugged_in": "1", "screen_brightness": "37",
+                         "power_src": "USB powered: true"}
         for key, val in self.original.items():
             (self.root / key).write_text(val)
 
@@ -87,4 +88,14 @@ app_process() {
         (self.root / "wake").write_text("Asleep")
         self.invoke("status", code=125)
         self.invoke("off")
+        self.assert_restored()
+
+    def test_ac_power_supported_and_unpowered_rejected(self):
+        (self.root / "power_src").write_text("AC powered: true")
+        self.assertEqual(self.invoke("sh", "-c", 'cat stay_on_while_plugged_in'), "3\n")
+        (self.root / "power_src").write_text("USB powered: true")
+        self.assert_restored()
+        (self.root / "power_src").write_text("USB powered: false\nAC powered: false")
+        self.invoke("true", code=125)
+        (self.root / "power_src").write_text("USB powered: true")
         self.assert_restored()

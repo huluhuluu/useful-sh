@@ -70,7 +70,7 @@ case ${1-} in
 esac
 
 asleep && locked || fail 'start with the phone asleep and locked'
-dumpsys battery | grep 'USB powered: true' >/dev/null || fail 'USB power required'
+dumpsys battery | grep -E '(USB|AC) powered: true' >/dev/null || fail 'USB or AC power required'
 [ "$(panel)" = Off ] || fail 'expected a single powered-off panel'
 display check || fail 'display API unavailable'
 stay=$(settings get global stay_on_while_plugged_in)
@@ -85,7 +85,7 @@ trap 'restore || echo "perf_mode_panel: retry perf_mode.sh off" >&2' EXIT
 trap 'exit 1' INT HUP TERM
 settings put system screen_brightness_mode 0
 settings put system screen_brightness 2
-settings put global stay_on_while_plugged_in "$((stay | 2))"
+settings put global stay_on_while_plugged_in "$((stay | 3))"
 input keyevent KEYCODE_WAKEUP
 for i in 1 2 3 4 5; do
     sleep 0.25
