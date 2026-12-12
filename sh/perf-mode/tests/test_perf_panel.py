@@ -19,13 +19,15 @@ class PanelTest(unittest.TestCase):
         self.root = Path(tmp.name)
         self.env = dict(os.environ, PERF_MODE_CTL="", PERF_MODE_STATE_DIR=str(self.root / "state"))
         self.shell = os.environ.get("TEST_SHELL", "sh")
-        shutil.copy(BENCH / "perf_mode.sh", self.root)
-        ctl = (BENCH / "perf_mode_panel.sh").read_text()
+        ctl = (BENCH / "perf_mode.sh").read_text()
         # Substitute only Android commands and the user identity in the controller.
         mock = r"""
 id() { echo 2000; }
-stat() { echo 2000:700; }
 sleep() { :; }
+mktemp() {
+    # Toybox rejects a filename suffix after the placeholder.
+    case "$2" in *XXX) command mktemp "$@" ;; *) return 1 ;; esac
+}
 dumpsys() {
     case $1 in
         power) echo "mWakefulness=$(cat wake)"; echo mStayOn=true ;;
@@ -41,19 +43,19 @@ input() {
     esac
 }
 settings() {
+    if [ "$1 $3 $4" = "put screen_brightness 2" ] && [ -f refuse ]; then return 1; fi
     if [ "$1" = get ]; then cat "$3"; else echo "$4" >"$3"; fi
 }
 app_process() {
+    [ "$(stat -c %a "$CLASSPATH")" = 400 ] || return 1
+    [ "$(sha256sum "$CLASSPATH" | cut -d' ' -f1)" = f54af75ace27e298651d6c7d1253f1f75bfb2f49ec58393db008935e98ef9524 ] || return 1
     case $3 in
         off) [ -f reject ] || echo Off >display ;;
         on) echo On >display ;;
     esac
 }
 """
-        controller = self.root / "perf_mode_panel.sh"
-        controller.write_text(ctl.replace("#!/system/bin/sh", "#!/bin/" + self.shell)
-                              .replace("PATH=/system/bin", mock))
-        controller.chmod(0o700)
+        (self.root / "perf_mode.sh").write_text(ctl.replace("PATH=/system/bin", mock))
         self.original = {"wake": "Asleep", "display": "Off", "screen_brightness_mode": "1",
                          "stay_on_while_plugged_in": "1", "screen_brightness": "37",
                          "power_src": "USB powered: true"}
@@ -64,6 +66,7 @@ app_process() {
         result = subprocess.run([self.shell, "perf_mode.sh", *args], cwd=self.root, env=self.env,
                                 capture_output=True, text=True, timeout=8)
         self.assertEqual(result.returncode, code, result.stderr)
+        self.assertFalse(list((self.root / "state").glob("PanelPower.*")))
         return result.stdout
 
     def assert_restored(self):
@@ -80,6 +83,10 @@ app_process() {
         self.assertFalse((self.root / "launched").exists())
         self.assert_restored()
 
+    def test_standalone_self_check(self):
+        self.assertEqual(self.invoke(self.shell, "perf_mode.sh", "status"), "on\n")
+        self.assert_restored()
+
     def test_manual_session_and_external_sleep(self):
         self.invoke("on")
         self.assertEqual(self.invoke("status"), "on\n")
@@ -88,6 +95,12 @@ app_process() {
         (self.root / "wake").write_text("Asleep")
         self.invoke("status", code=125)
         self.invoke("off")
+        self.assert_restored()
+
+    def test_setup_failure_rolls_back_without_running_command(self):
+        (self.root / "refuse").touch()
+        self.invoke("touch", "launched", code=125)
+        self.assertFalse((self.root / "launched").exists())
         self.assert_restored()
 
     def test_ac_power_supported_and_unpowered_rejected(self):
